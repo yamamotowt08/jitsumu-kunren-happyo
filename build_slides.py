@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""大学の実務訓練 成果発表スライド（13枚・約10分）を作る。
+"""大学の実務訓練 成果発表スライド（10枚・約7分）を作る。
 
 使い方:  python3 build_slides.py
 出力  :  実務訓練_成果発表.pptx（このファイルと同じフォルダ）
@@ -179,6 +179,8 @@ SHAPE_NAMES = {
     MSO_SHAPE.PENTAGON: "矢印: 五方向",
     MSO_SHAPE.CHEVRON: "矢印: 山形",
     MSO_SHAPE.RECTANGULAR_CALLOUT: "吹き出し: 四角形",
+    MSO_SHAPE.ISOSCELES_TRIANGLE: "二等辺三角形",
+    MSO_SHAPE.OVAL: "楕円",
 }
 
 
@@ -316,45 +318,10 @@ def notes(slide, text):
     slide.notes_slide.notes_text_frame.text = text
 
 
-# ---------------------------------------------------------------- 1. 表紙
-def slide_cover(prs):
-    s = prs.slides.add_slide(prs.slide_layouts[0])
-    t = s.shapes.title
-    t.name = "タイトル 1"
-    t.left, t.top, t.width, t.height = Inches(1.0), Inches(1.7), Inches(11.33), Inches(1.8)
-    fill_text(t.text_frame, [P([("河川の業務の補助と", 32, True, NAVY)]),
-                             P([("生成AIを使った業務効率化ツールの作成", 32, True, NAVY)])],
-              MSO_ANCHOR.MIDDLE, PP_ALIGN.CENTER)
-    add_text(s, 1.0, 1.05, 11.33, 0.5, [P([("令和8年度　実務訓練 成果発表", 20, False, GRAY)])],
-             align=PP_ALIGN.CENTER)
-    add_line(s, 2.2, 3.7, 11.13, 3.7, NAVY, 1.5)
-    sub = s.placeholders[1]
-    sub.name = "サブタイトル 2"
-    sub.left, sub.top, sub.width, sub.height = Inches(1.0), Inches(4.05), Inches(11.33), Inches(2.6)
-    fill_text(sub.text_frame, [
-        P("訓練先：建設コンサルタント（河川部門）", 18),
-        P("訓練期間：2026年【○】月～【○】月（約4ヶ月）", 18),
-        P([("【大学名】　【学科】　【学年】", 20, False, TX1)], before=18),
-        P([("【氏名】", 22, True, TX1)], before=4),
-    ], MSO_ANCHOR.TOP, PP_ALIGN.CENTER)
-    notes(s,
-          "【学科・学年】の【氏名】です。\n"
-          "これから、約4ヶ月間の実務訓練の成果を発表します。"
-          "訓練先は建設コンサルタントで、河川部門に配属されました。"
-          "河川の業務の補助と、生成AIを使った業務効率化ツールの作成について発表します。")
-
-
-# ---------------------------------------------------------------- 2. 目次
-def slide_toc(prs):
-    s = new_slide(prs, "目次")
-    items = ["実務訓練の概要", "担当した業務", "現地調査", "業務の中で感じた課題", "取り組み内容",
-             "作成したツール", "作成例", "工夫した点", "まとめ"]
-    add_text(s, 1.5, 1.5, 9.0, 5.2, [P([(f"{i + 1}．{t}", 20, False, TX1)], before=8) for i, t in enumerate(items)])
-    notes(s, "本日の発表の流れです。")
-
-
 # ---------------------------------------------------------------- 図を描く部品
 ORANGE = RGBColor(0xED, 0x7D, 0x31)
+PHOTO_BG = RGBColor(0xDE, 0xEB, 0xF7)
+MAP_BG = RGBColor(0xE2, 0xF0, 0xD9)
 
 
 def add_arrow_line(slide, x1, y1, x2, y2, color=RED, width=1.75):
@@ -379,31 +346,58 @@ def mini_table(slide, x, y, w, h, head):
         add_line(slide, x, yy, x + w, yy, LINE_GRAY, 0.75)
 
 
-# ---------------------------------------------------------------- 3. 概要
+def photo_icon(slide, x, y, w, h):
+    """写真の絵（四角に山と太陽）。"""
+    add_shape(slide, MSO_SHAPE.RECTANGLE, x, y, w, h, fill=PHOTO_BG, line=LINE_GRAY, line_w=1.0)
+    add_shape(slide, MSO_SHAPE.ISOSCELES_TRIANGLE, x + w * 0.12, y + h * 0.42, w * 0.55, h * 0.5, fill=GROUND)
+    add_shape(slide, MSO_SHAPE.OVAL, x + w * 0.66, y + h * 0.14, w * 0.16, w * 0.16, fill=ORANGE)
+
+
+def ledger_icon(slide, x, y, w, h, rows=3):
+    """写真台帳の絵（ページに写真と文字の線）。"""
+    add_shape(slide, MSO_SHAPE.RECTANGLE, x, y, w, h, fill=WHITE, line=LINE_GRAY, line_w=1.0)
+    rh = (h - 0.1) / rows
+    for k in range(rows):
+        yy = y + 0.08 + k * rh
+        add_shape(slide, MSO_SHAPE.RECTANGLE, x + 0.08, yy, w * 0.36, rh - 0.12, fill=PHOTO_BG, line=LINE_GRAY,
+                  line_w=0.75)
+        for j in (0.3, 0.6):
+            add_line(slide, x + w * 0.5, yy + (rh - 0.12) * j, x + w - 0.1, yy + (rh - 0.12) * j, LINE_GRAY, 1.0)
+
+
+# ---------------------------------------------------------------- 1. 表紙
+def slide_cover(prs):
+    s = prs.slides.add_slide(prs.slide_layouts[0])
+    t = s.shapes.title
+    t.name = "タイトル 1"
+    t.left, t.top, t.width, t.height = Inches(1.0), Inches(1.7), Inches(11.33), Inches(1.8)
+    fill_text(t.text_frame, [P([("河川の業務の補助と", 32, True, NAVY)]),
+                             P([("生成AIを使った業務効率化ツールの作成", 32, True, NAVY)])],
+              MSO_ANCHOR.MIDDLE, PP_ALIGN.CENTER)
+    add_text(s, 1.0, 1.05, 11.33, 0.5, [P([("令和8年度　実務訓練 成果発表", 20, False, GRAY)])],
+             align=PP_ALIGN.CENTER)
+    add_line(s, 2.2, 3.7, 11.13, 3.7, NAVY, 1.5)
+    sub = s.placeholders[1]
+    sub.name = "サブタイトル 2"
+    sub.left, sub.top, sub.width, sub.height = Inches(1.0), Inches(4.05), Inches(11.33), Inches(2.6)
+    fill_text(sub.text_frame, [
+        P("訓練先：建設コンサルタント（河川部門）", 18),
+        P("訓練期間：2026年【○】月～【○】月（約4ヶ月）", 18),
+        P([("【大学名】　【学科】　【学年】", 20, False, TX1)], before=18),
+        P([("【氏名】", 22, True, TX1)], before=4),
+    ], MSO_ANCHOR.TOP, PP_ALIGN.CENTER)
+    notes(s, "【学科・学年】の【氏名】です。約4ヶ月間の実務訓練の成果を発表します。訓練先は、建設コンサルタントの河川部門です。")
+
+
+# ---------------------------------------------------------------- 2. 概要と担当した業務
 def slide_outline(prs):
-    s = new_slide(prs, "1. 実務訓練の概要")
-    add_table(s, 0.8, 1.45, [2.4, 9.33], [0.58, 0.58, 0.58], [
-        ["訓練先", "建設コンサルタント（河川部門）"],
-        ["期間", "2026年【○】月～【○】月（約4ヶ月）"],
-        ["目標", "業務の流れを知る・大学の学びとつなげる"],
-    ], size=16, first_row=False, first_col=True)
-    add_text(s, 0.8, 3.75, 6.0, 0.45, [H("訓練の流れ")])
-    add_shape(s, MSO_SHAPE.PENTAGON, 0.8, 4.4, 6.0, 1.0, fill=BLUE, paras=[P([("前半：業務の補助", 22, True, WHITE)])])
-    add_shape(s, MSO_SHAPE.CHEVRON, 6.55, 4.4, 6.0, 1.0, fill=NAVY, paras=[P([("後半：ツールの作成", 22, True, WHITE)])])
-    add_text(s, 0.8, 5.6, 5.8, 0.5, [P("現地調査・資料整理・報告書作成", 17)], align=PP_ALIGN.CENTER)
-    add_text(s, 6.9, 5.6, 5.6, 0.5, [P("くり返しの作業を、生成AIでツールに", 17)], align=PP_ALIGN.CENTER)
-    notes(s,
-          "まず、実務訓練の概要です。\n"
-          "訓練先は建設コンサルタントです。国や自治体から仕事を受けて、川や道路などの計画や設計を行う会社で、"
-          "私は河川部門に配属されました。期間は約4ヶ月です。\n"
-          "目標は、実際の業務の流れを理解することと、大学で学んだことが実務でどう使われているかを知ることです。\n"
-          "前半は、業務の進め方を教わりながら、現地調査や資料の整理、報告書作成の補助をしました。"
-          "後半は、その中で見つけたくり返しの作業を、生成AIを使ってツールにしました。")
-
-
-# ---------------------------------------------------------------- 4. 担当した業務
-def slide_work(prs):
-    s = new_slide(prs, "2. 担当した業務")
+    s = new_slide(prs, "1. 実務訓練の概要と担当した業務")
+    add_shape(s, MSO_SHAPE.RECTANGLE, 0.8, 1.35, 11.73, 0.6, fill=NOTE_BG, line=LINE_GRAY, line_w=1.0, paras=[
+        P([("訓練先：", 16, True, NAVY), ("建設コンサルタント（河川部門）", 16, False, TX1),
+           ("　　期間：", 16, True, NAVY), ("約4ヶ月（2026年【○】月～【○】月）", 16, False, TX1)])],
+        align=PP_ALIGN.LEFT)
+    add_text(s, 0.8, 2.15, 8.0, 0.45, [H("担当した業務（河川の計画・設計の流れ）")])
+    add_text(s, 8.5, 2.2, 4.03, 0.35, [P([("※ 会社の情報は記載していません", 11, False, GRAY)])], align=PP_ALIGN.RIGHT)
     steps = [
         ("計画準備", ["フロー図作成", "工程表作成"]),
         ("現地踏査", ["踏査の同行", "測量の補助"]),
@@ -412,29 +406,24 @@ def slide_work(prs):
         ("数量計算", ["計算書の照合"]),
         ("報告書作成", ["図表の作成", "製本の準備"]),
     ]
-    w, step = 2.1, 1.95
     for i, (name, tasks) in enumerate(steps):
-        x = 0.8 + i * step
-        add_shape(s, MSO_SHAPE.PENTAGON if i == 0 else MSO_SHAPE.CHEVRON, x, 1.65, w, 0.75, fill=BLUE,
+        x = 0.8 + i * 1.95
+        add_shape(s, MSO_SHAPE.PENTAGON if i == 0 else MSO_SHAPE.CHEVRON, x, 2.7, 2.1, 0.75, fill=BLUE,
                   paras=[P([(name, 15, True, WHITE)])])
-        add_shape(s, MSO_SHAPE.RECTANGLE, x + 0.03, 2.75, 1.9, 1.5, line=LINE_GRAY, line_w=1.0,
-                  paras=[{**B(t, 16, level=0), "before": 6} for t in tasks], anchor=MSO_ANCHOR.TOP,
+        add_shape(s, MSO_SHAPE.RECTANGLE, x + 0.03, 3.6, 1.9, 1.05, line=LINE_GRAY, line_w=1.0,
+                  paras=[{**B(t, 15, level=0), "before": 4} for t in tasks], anchor=MSO_ANCHOR.TOP,
                   align=PP_ALIGN.LEFT)
-    add_text(s, 0.8, 4.6, 11.7, 0.5, [P([("→ 業務の全体の流れと、それぞれの作業を学んだ", 18, True, NAVY)])])
-    add_shape(s, MSO_SHAPE.RECTANGLE, 0.8, 5.45, 11.7, 0.55, fill=NOTE_BG, paras=[
-        P([("※ 会社の情報（業務名・場所・数値など）は記載していません", 14, False, GRAY)])], align=PP_ALIGN.LEFT)
+    add_text(s, 0.8, 4.95, 6.0, 0.45, [H("訓練の流れ")])
+    add_shape(s, MSO_SHAPE.PENTAGON, 0.8, 5.5, 6.0, 0.8, fill=BLUE, paras=[P([("前半：業務の補助で流れを学ぶ", 18, True, WHITE)])])
+    add_shape(s, MSO_SHAPE.CHEVRON, 6.55, 5.5, 6.0, 0.8, fill=NAVY, paras=[P([("後半：課題をツールで解決", 18, True, WHITE)])])
     notes(s,
-          "次に、担当した業務です。\n"
-          "河川の計画や設計の業務は、おおまかに、計画準備、現地踏査、資料の整理、検討・設計、数量計算、報告書作成、という流れで進みます。"
-          "私は、この流れのそれぞれの段階で補助を担当しました。\n"
-          "たとえば、計画準備では業務フロー図や工程表の作成、現地踏査では踏査の同行と測量の補助、"
-          "資料の整理では、お客さんから借りた資料の一覧表づくりや雨量データの整理、"
-          "報告書作成では図表の作成や製本の準備をしました。"
-          "補助を通して、業務の全体の流れと、それぞれの段階でどんな作業をするかを学びました。\n"
-          "なお、業務名や場所、数値などの会社の情報は、この発表には載せていません。")
+          "まず、実務訓練の概要と担当した業務です。訓練先は、国や自治体から川や道路の計画・設計を受ける建設コンサルタントで、期間は約4ヶ月です。\n"
+          "河川の業務は、計画準備から報告書作成まで、図のような流れで進みます。"
+          "私はそれぞれの段階で、工程表の作成、現地踏査や測量の補助、資料の整理、報告書の図表づくりなどを担当しました。\n"
+          "前半は補助を通して業務の流れを学び、後半はその中で見つけた課題を、ツールで解決することに取り組みました。")
 
 
-# ---------------------------------------------------------------- 5. 現地調査
+# ---------------------------------------------------------------- 3. 現地調査
 def add_poly(slide, pts, color, line):
     fb = slide.shapes.build_freeform(Inches(pts[0][0]), Inches(pts[0][1]))
     fb.add_line_segments([(Inches(x), Inches(y)) for x, y in pts[1:]], close=True)
@@ -442,17 +431,19 @@ def add_poly(slide, pts, color, line):
     hname(sh, "フリーフォーム: 図形")
     _no_style(sh)
     sh.fill.solid()
-    sh.fill.fore_color.theme_color = color
+    if isinstance(color, RGBColor):
+        sh.fill.fore_color.rgb = color
+    else:
+        sh.fill.fore_color.theme_color = color
     sh.line.color.rgb = line
     sh.line.width = Pt(1.0)
     return sh
 
 
 def slide_field(prs):
-    s = new_slide(prs, "3. 現地調査")
+    s = new_slide(prs, "2. 現地調査")
     add_text(s, 0.8, 1.3, 11.7, 0.45, [P("川の現地踏査と、測量の補助に同行しました", 16)])
 
-    # 左：川の断面のイメージ図（写真は使わない）
     def tr(x, y):
         return 0.9 + (x - 0.85) * 1.2, 3.0 + (y - 3.95) * 1.2
 
@@ -477,8 +468,6 @@ def slide_field(prs):
     callout(s, "野帳に記録", 6.35, 1.95, 1.6, 0.48, cx, cy - 0.05, 14)
     callout(s, "高さ・水位の計測", 3.2, 2.5, 2.05, 0.48, sx + 0.045, sy - 0.04, 14)
     add_text(s, 0.9, 5.8, 4.0, 0.35, [P([("※イメージ図", 11, False, GRAY)])])
-
-    # 右：学んだこと
     add_shape(s, MSO_SHAPE.RECTANGLE, 8.6, 1.95, 3.9, 3.75, fill=LIGHT, line=BLUE, paras=[
         H("学んだこと", 20),
         P("① 図面と現地はちがう", 19, before=22),
@@ -486,72 +475,68 @@ def slide_field(prs):
         P("③ 記録・写真は正確に", 19, before=22),
     ], anchor=MSO_ANCHOR.MIDDLE, align=PP_ALIGN.LEFT)
     notes(s,
-          "次に、現地調査です。\n"
-          "川の現地踏査と、測量の補助に同行しました。川沿いを歩きながら、先輩社員の説明を聞いて、川や周りの様子を確認しました。"
-          "その中で、決められた位置と向きで写真を撮ること、野帳への記録、高さや水位の計測を担当しました。\n"
-          "学んだことは3つあります。1つ目は、図面や地図だけでは分からないことが、現地で見て初めて分かったことです。"
-          "2つ目は、事前の準備の大切さです。現地では時間が限られるので、確認する場所や撮る写真、持ち物を、行く前に決めておくことが大切だと感じました。"
-          "3つ目は、記録と写真の大切さです。あとで報告書に使うので、正確に残す必要があります。")
+          "次に、現地調査です。川の現地踏査と測量の補助に同行しました。"
+          "先輩社員の説明を聞きながら川沿いを歩き、図のように、決められた位置と向きでの写真撮影、野帳への記録、"
+          "標尺を使った高さや水位の計測を担当しました。\n"
+          "学んだことは3つです。1つ目は、図面や地図だけでは分からないことが、現地で見て初めて分かったこと。"
+          "2つ目は、限られた時間で回るために、確認する場所や撮る写真を決めておく、事前の準備が大切なこと。"
+          "3つ目は、あとで報告書に使うため、記録と写真を正確に残すことです。")
 
 
-# ---------------------------------------------------------------- 6. 課題
+# ---------------------------------------------------------------- 4. 課題
 def slide_issue(prs):
-    s = new_slide(prs, "4. 業務の中で感じた課題")
+    s = new_slide(prs, "3. 業務の中で感じた課題")
     add_text(s, 0.8, 1.3, 11.7, 0.5, [P([("補助業務の中で、", 16, False, TX1), ("くり返しの手作業", 16, True, RED),
                                          ("に時間がかかっていた", 16, False, TX1)])])
     cols = [0.8, 4.95, 9.1]
 
-    # ① フロー図：図形を 1 つずつ手で並べる
+    # ① 現地写真：1 枚ずつ台帳に貼る
     x0 = cols[0]
-    add_shape(s, MSO_SHAPE.RECTANGLE, x0 + 0.3, 2.0, 3.0, 1.85, fill=WHITE, line=LINE_GRAY, line_w=1.0)
-    bx = x0 + 0.95
-    for k, yy in enumerate((2.15, 2.65)):
-        add_shape(s, MSO_SHAPE.RECTANGLE, bx, yy, 1.0, 0.3, fill=LIGHT, line=BLUE, line_w=1.0)
-        add_arrow_line(s, bx + 0.5, yy + 0.3, bx + 0.5, yy + 0.48, BLUE, 1.0)
-    slot = add_shape(s, MSO_SHAPE.RECTANGLE, bx, 3.15, 1.0, 0.3, line=BLUE, line_w=1.0)
-    slot.line.dash_style = MSO_LINE.DASH
-    add_shape(s, MSO_SHAPE.RECTANGLE, x0 + 2.25, 3.4, 0.85, 0.3, fill=LIGHT, line=BLUE, line_w=1.0)
-    add_arrow_line(s, x0 + 2.25, 3.5, bx + 1.05, 3.33)
-    small(s, x0 + 2.05, 2.75, 1.3, "1つずつ配置", RED, 11, True)
+    for k in range(3):
+        photo_icon(s, x0 + 0.15 + k * 0.2, 2.05 + k * 0.3, 0.9, 0.62)
+    add_arrow_line(s, x0 + 1.55, 2.8, x0 + 1.95, 2.8)
+    ledger_icon(s, x0 + 2.05, 2.0, 1.3, 1.6)
+    small(s, x0, 3.65, 3.6, "1枚ずつ貼る・地図に書く", RED, 12, True)
 
-    # ② A3見開き：図面が縮小される → 手で差し替え
+    # ② フロー図：図形を 1 つずつ手で並べる
     x0 = cols[1]
-    add_shape(s, MSO_SHAPE.RECTANGLE, x0 + 0.1, 2.2, 1.5, 1.06, fill=WHITE, line=LINE_GRAY, line_w=1.0)
-    add_shape(s, MSO_SHAPE.RECTANGLE, x0 + 0.48, 2.47, 0.74, 0.52, fill=LIGHT, line=BLUE, line_w=1.0,
-              paras=[P([("図面", 10, False, NAVY)])])
-    small(s, x0 + 0.1, 3.35, 1.5, "縮小される", RED, 12, True)
-    add_arrow_line(s, x0 + 1.68, 2.73, x0 + 2.02, 2.73)
-    add_shape(s, MSO_SHAPE.RECTANGLE, x0 + 2.1, 2.2, 1.5, 1.06, fill=WHITE, line=LINE_GRAY, line_w=1.0)
-    add_shape(s, MSO_SHAPE.RECTANGLE, x0 + 2.16, 2.26, 1.38, 0.94, fill=LIGHT, line=BLUE, line_w=1.0,
-              paras=[P([("図面", 12, False, NAVY)])])
-    small(s, x0 + 2.1, 3.35, 1.5, "手で差し替え", RED, 12, True)
+    add_shape(s, MSO_SHAPE.RECTANGLE, x0 + 0.3, 2.0, 3.0, 1.6, fill=WHITE, line=LINE_GRAY, line_w=1.0)
+    bx = x0 + 0.95
+    for yy in (2.12, 2.6):
+        add_shape(s, MSO_SHAPE.RECTANGLE, bx, yy, 1.0, 0.28, fill=LIGHT, line=BLUE, line_w=1.0)
+        add_arrow_line(s, bx + 0.5, yy + 0.28, bx + 0.5, yy + 0.46, BLUE, 1.0)
+    slot = add_shape(s, MSO_SHAPE.RECTANGLE, bx, 3.08, 1.0, 0.28, line=BLUE, line_w=1.0)
+    slot.line.dash_style = MSO_LINE.DASH
+    add_shape(s, MSO_SHAPE.RECTANGLE, x0 + 2.3, 3.2, 0.85, 0.28, fill=LIGHT, line=BLUE, line_w=1.0)
+    add_arrow_line(s, x0 + 2.3, 3.3, bx + 1.05, 3.24)
+    small(s, x0, 3.65, 3.6, "図形を1つずつ配置", RED, 12, True)
 
-    # ③ 雨量データ：ばらばらの形式 → 年ごとにまとめ直す
+    # ③ A3見開き：図面が縮小される → 手で差し替え
     x0 = cols[2]
-    for k, head in enumerate((BLUE, GROUND, ORANGE)):
-        mini_table(s, x0 + 0.1 + k * 0.25, 2.05 + k * 0.42, 1.0, 0.62, head)
-    small(s, x0, 3.55, 1.85, "形式がばらばら", GRAY, 11, True)
-    add_arrow_line(s, x0 + 1.75, 2.8, x0 + 2.15, 2.8)
-    mini_table(s, x0 + 2.25, 2.25, 1.3, 1.1, NAVY)
-    small(s, x0 + 2.05, 3.45, 1.7, "年ごとに手で", RED, 12, True)
+    add_shape(s, MSO_SHAPE.RECTANGLE, x0 + 0.1, 2.25, 1.5, 1.06, fill=WHITE, line=LINE_GRAY, line_w=1.0)
+    add_shape(s, MSO_SHAPE.RECTANGLE, x0 + 0.48, 2.52, 0.74, 0.52, fill=LIGHT, line=BLUE, line_w=1.0,
+              paras=[P([("図面", 10, False, NAVY)])])
+    add_arrow_line(s, x0 + 1.68, 2.78, x0 + 2.02, 2.78)
+    add_shape(s, MSO_SHAPE.RECTANGLE, x0 + 2.1, 2.25, 1.5, 1.06, fill=WHITE, line=LINE_GRAY, line_w=1.0)
+    add_shape(s, MSO_SHAPE.RECTANGLE, x0 + 2.16, 2.31, 1.38, 0.94, fill=LIGHT, line=BLUE, line_w=1.0,
+              paras=[P([("図面", 12, False, NAVY)])])
+    small(s, x0, 3.65, 3.6, "縮小された図面を手で差し替え", RED, 12, True)
 
-    for x0, head in zip(cols, ["フロー図・工程表", "報告書のA3見開き", "雨量データの整理"]):
-        add_text(s, x0, 4.05, 3.6, 0.5, [P([(head, 17, True, NAVY)])], align=PP_ALIGN.CENTER)
-    add_shape(s, MSO_SHAPE.DOWN_ARROW, 6.35, 4.92, 0.65, 0.45, fill=LINE_GRAY)
-    add_shape(s, MSO_SHAPE.RECTANGLE, 2.0, 5.52, 9.33, 0.78, line=RED, line_w=2.0, paras=[
+    for x0, head in zip(cols, ["現地写真の整理", "フロー図・工程表", "報告書のA3見開き"]):
+        add_text(s, x0, 4.1, 3.6, 0.5, [P([(head, 17, True, NAVY)])], align=PP_ALIGN.CENTER)
+    add_shape(s, MSO_SHAPE.DOWN_ARROW, 6.35, 4.85, 0.65, 0.45, fill=LINE_GRAY)
+    add_shape(s, MSO_SHAPE.RECTANGLE, 2.0, 5.45, 9.33, 0.78, line=RED, line_w=2.0, paras=[
         P([("手作業を減らして、「考える仕事」に時間を使いたい", 18, True, NAVY)])])
     notes(s,
-          "補助業務をする中で気づいたのは、くり返しの手作業に多くの時間がかかっていることです。\n"
-          "たとえば左は、PowerPointで四角や矢印を1つずつ並べて業務フロー図を描き、Excelで線を引いて工程表をつくる作業です。"
-          "真ん中は、報告書をA3の見開きにまとめるとき、A3の図面が縮小されてしまうページを、1枚ずつ手で差し替える作業です。"
-          "右は、形式がばらばらの雨量や水位のデータを、年ごとに手でまとめ直す作業です。\n"
-          "どれも大事な作業ですが、技術者が本当に時間を使いたいのは、検討や判断といった考える仕事です。"
-          "そこで、手作業を減らせないかと考えました。")
+          "補助業務の中で気づいたのは、くり返しの手作業に時間がかかっていることです。\n"
+          "たとえば、現地で撮った写真を1枚ずつ台帳に貼り、撮った場所を地図に書きこむ作業。"
+          "PowerPointで図形を1つずつ並べてフロー図を描く作業。報告書のA3の図面が縮小されたページを、手で差し替える作業です。\n"
+          "こうした手作業を減らして、考える仕事に時間を使いたいと考えました。")
 
 
-# ---------------------------------------------------------------- 7. 取り組み内容
+# ---------------------------------------------------------------- 5. 取り組み内容
 def slide_approach(prs):
-    s = new_slide(prs, "5. 取り組み内容 ～生成AIを使ったツール作成～")
+    s = new_slide(prs, "4. 取り組み内容 ～生成AIを使ったツール作成～")
     add_text(s, 0.8, 1.3, 11.7, 0.5, [P([("生成AI「Claude Code」に日本語で頼んで、ツールを作成", 18, True, NAVY)])])
     x, y, w, h = add_pic(s, "claude_app.jpg", 1.67, 1.95, w=10.0)
     add_text(s, x, y + h + 0.03, w, 0.35, [P([("▲ Claude Code の画面（ここにお願いを書くだけ）", 12, False, GRAY)])])
@@ -564,101 +549,85 @@ def slide_approach(prs):
     add_text(s, 0.8, 5.7, 11.7, 0.5, [P([("プログラミングの経験なしで、", 18, False, TX1), ("約15本", 18, True, RED),
                                          ("のツールを作成（【数を確認】）", 18, False, TX1)])], align=PP_ALIGN.CENTER)
     notes(s,
-          "そこで取り組んだのが、生成AIを使って、業務効率化ツールを自分で作ることです。"
-          "使ったのは、Anthropic社の Claude Code というAIです。画面のように、作りたいものを日本語で書いて送るだけです。\n"
-          "作成の流れは3つです。1つ目、作りたいものを日本語で頼みます。2つ目、AIがプログラムを作り、動かして確認し、まちがいがあれば自分で直します。"
-          "3つ目、できたツールを職場の方に使ってもらい、意見をもとに改善します。\n"
-          "この方法で、プログラミングの経験がなくても、約15本のツールを作ることができました。"
-          "どれもブラウザで開くだけで使えるので、インストールは要りません。")
+          "そこで、生成AIの Claude Code を使って、ツールを自分で作りました。"
+          "画面のように、作りたいものを日本語で書くだけで、AIがプログラムを作り、動かして直してくれます。"
+          "できたツールは職場の方に使ってもらい、意見をもとに改善しました。"
+          "ツールはブラウザで開くだけで使えるので、インストールは要りません。"
+          "プログラミングの経験はありませんが、この方法で約15本のツールを作りました。")
 
 
-# ---------------------------------------------------------------- 8. 作成したツール
-def slide_tools(prs):
-    s = new_slide(prs, "6. 作成したツール（主なもの）")
-    tools = [
-        ("計画準備", "フロー図・工程表作成ツール", "tool_flow.jpg"),
-        ("資料の整理", "雨量データまとめツール", "tool_ame.jpg"),
-        ("検討・設計", "遊水地候補地検討ツール", "tool_yusuichi.jpg"),
-        ("数量計算", "図面・数量計算書チェック", "tool_zumen.jpg"),
-        ("報告書作成", "A3見開き作成ツール", "a3-mihiraki-tool.jpg"),
-        ("ほかの人へ", "AIの使い方 手順書", "tool_guide.jpg"),
-    ]
-    tw, gap = 3.5, 0.4
-    x0 = (13.333 - (3 * tw + 2 * gap)) / 2
-    for i, (stage, name, img) in enumerate(tools):
-        x = x0 + (i % 3) * (tw + gap)
-        y = 1.3 + (i // 3) * 2.68
-        _, _, _, h = add_pic(s, img, x, y, w=tw)
-        add_text(s, x, y + h + 0.02, tw, 0.6, [P([(stage, 12, True, BLUE)]), P([(name, 15, True, TX1)])],
-                 align=PP_ALIGN.CENTER)
+# ---------------------------------------------------------------- 6. 作成例① 現地写真整理ツール
+def slide_example_photo(prs):
+    s = new_slide(prs, "5. 作成例① 現地写真整理ツール")
+    # 上：写真 → ツール → 写真位置図＋写真台帳
+    for k in range(3):
+        photo_icon(s, 0.9 + k * 0.25, 1.65 + k * 0.32, 1.1, 0.78)
+    small(s, 0.6, 3.42, 2.3, "現地の写真（スマホ）", NAVY, 12, True)
+    add_shape(s, MSO_SHAPE.RIGHT_ARROW, 2.75, 2.2, 0.5, 0.45, fill=LINE_GRAY)
+    add_shape(s, MSO_SHAPE.RECTANGLE, 3.4, 1.95, 2.5, 0.95, fill=BLUE, paras=[P([("現地写真整理ツール", 15, True, WHITE)])])
+    add_shape(s, MSO_SHAPE.RIGHT_ARROW, 6.05, 2.2, 0.5, 0.45, fill=LINE_GRAY)
+    # 写真位置図の絵（地図・川・番号と向き）
+    add_shape(s, MSO_SHAPE.RECTANGLE, 6.7, 1.55, 2.7, 1.75, fill=MAP_BG, line=LINE_GRAY, line_w=1.0)
+    add_poly(s, [(6.7, 2.6), (9.4, 1.95), (9.4, 2.25), (6.7, 2.9)], WATER, RGBColor(0x2E, 0x75, 0xB6))
+    for n, (mx, my, rot) in enumerate([(7.0, 1.75, 20), (7.95, 2.72, -70), (8.85, 1.65, 160)], 1):
+        add_shape(s, MSO_SHAPE.OVAL, mx, my, 0.28, 0.28, fill=RED, paras=[P([(str(n), 10, True, WHITE)])])
+        ar = add_shape(s, MSO_SHAPE.RIGHT_ARROW, mx + 0.3, my + 0.06, 0.32, 0.16, fill=RED)
+        ar.rotation = rot
+    small(s, 6.7, 3.42, 2.7, "写真位置図", NAVY, 12, True)
+    small(s, 9.45, 2.2, 0.5, "＋", GRAY, 20, True)
+    ledger_icon(s, 10.05, 1.45, 1.55, 1.9)
+    small(s, 9.6, 3.42, 2.45, "写真台帳（Word）", NAVY, 12, True)
+
+    # 下：ツールの画面と、これまで → ツール
+    x, y, w, h = add_pic(s, "tool_genchi.jpg", 0.8, 4.05, w=6.3)
+    k = w / 800
+    red_frame(s, x + 22 * k, y + 45 * k, 240 * k, 32 * k)
+    callout(s, "① 名前 ② 位置図 ③ 台帳", 3.65, 4.6, 2.6, 0.45, x + 262 * k, y + 61 * k, 12)
+    add_shape(s, MSO_SHAPE.RECTANGLE, 7.5, 4.2, 5.0, 0.8, fill=NOTE_BG, line=LINE_GRAY,
+              paras=[P([("これまで：", 15, True, GRAY), ("1枚ずつ貼る・地図に書く", 16, False, TX1)])])
+    add_shape(s, MSO_SHAPE.DOWN_ARROW, 9.72, 5.1, 0.55, 0.45, fill=LINE_GRAY)
+    add_shape(s, MSO_SHAPE.RECTANGLE, 7.5, 5.65, 5.0, 0.8, fill=LIGHT, line=BLUE,
+              paras=[P([("ツール：", 15, True, RED), ("写真を入れるだけ", 18, True, NAVY)])])
     notes(s,
-          "作成したツールのうち、主なものを画面で紹介します。\n"
-          "計画準備では、手順からフロー図と工程表を作るツール。資料の整理では、雨量のデータを年ごとのExcelにまとめるツール。"
-          "検討・設計では、遊水地の候補地を地図の上で検討するツール。数量計算では、図面と数量計算書の数値をチェックするツール。"
-          "報告書作成では、A3見開きを作るツールです。"
-          "また、ほかの人も同じようにツールを作れるように、初心者向けの手順書も作りました。\n"
-          "ほかにも、はい・いいえのフローチャートや、観測値のまとめ、資料一覧表の作成、報告書の厚さの計算などのツールを作りました。\n"
-          "このうち2つを、次のページから紹介します。")
+          "1つ目の例は、現地写真整理ツールです。現地調査のあとの写真の整理を楽にするツールです。\n"
+          "上の図のように、スマートフォンで撮った写真を入れると、写真の名前をそろえ、撮った場所と向きを読み取って、"
+          "地図の上に番号と矢印で写真位置図を作ります。同時に、写真台帳もWordで作ります。"
+          "下の画面のように、名前、位置図、台帳の3つの作業を、上のタブで順に進められます。\n"
+          "これまでは写真を1枚ずつ台帳に貼り、地図に手で書きこんでいましたが、写真を入れるだけでできるようになりました。")
 
 
-# ---------------------------------------------------------------- 9. 作成例①
-def slide_example_flow(prs):
-    s = new_slide(prs, "7. 作成例① フロー図・工程表作成ツール")
-    x, y, w, h = add_pic(s, "flow_tool.png", 0.8, 1.4, w=7.4)
-    k = w / 1800  # 画像 1 点あたりのインチ
+# ---------------------------------------------------------------- 7. 作成例② フロー図・A3見開き
+def slide_example_others(prs):
+    s = new_slide(prs, "6. 作成例② フロー図・工程表／A3見開き")
+    cw = 5.75
+    # 左：フロー図・工程表作成ツール
+    add_text(s, 0.8, 1.3, cw, 0.45, [H("フロー図・工程表作成ツール")])
+    x, y, w, h = add_pic(s, "flow_tool.png", 0.8, 1.9, w=cw)
+    k = w / 1800
     red_frame(s, x + 25 * k, y + 200 * k, 585 * k, 720 * k)
     red_frame(s, x + 1063 * k, y + 140 * k, 705 * k, 1015 * k)
-    callout(s, "① 手順を\n1行ずつ入力", 3.5, 2.45, 1.55, 0.72, x + 610 * k, y + 450 * k)
-    callout(s, "② フロー図が\n自動でできる", 3.5, 4.5, 1.55, 0.72, x + 1063 * k, y + 760 * k)
-    add_text(s, 0.8, y + h + 0.05, 7.4, 0.35, [P([("※画面は見本データ（○○川）で作成", 11, False, GRAY)])])
-
-    _, ky, _, kh = add_pic(s, "koutei_excel.png", 8.6, 1.4, w=4.1)
-    add_text(s, 8.6, ky + kh + 0.02, 4.1, 0.35, [P([("▲ 同じ手順から工程表（Excel）も作成", 12, False, GRAY)])])
-    add_shape(s, MSO_SHAPE.RECTANGLE, 8.6, 3.95, 4.1, 0.8, fill=NOTE_BG, line=LINE_GRAY,
-              paras=[P([("これまで：", 15, True, GRAY), ("手で並べる", 16, False, TX1)])])
-    add_shape(s, MSO_SHAPE.DOWN_ARROW, 10.38, 4.85, 0.55, 0.45, fill=LINE_GRAY)
-    add_shape(s, MSO_SHAPE.RECTANGLE, 8.6, 5.4, 4.1, 0.8, fill=LIGHT, line=BLUE,
-              paras=[P([("ツール：", 15, True, RED), ("書くだけ", 18, True, NAVY)])])
-    notes(s,
-          "1つ目の作成例は、フロー図と工程表を作るツールです。\n"
-          "これまでは、PowerPointで四角や矢印を1つずつ並べてフロー図を描き、工程表はExcelで線を引いて作っていました。\n"
-          "このツールでは、画面の左側に業務の手順を1行ずつ入力すると、右側にフロー図が自動でできます。"
-          "同じ手順から、右上のように工程表もExcelで作れます。"
-          "フロー図はPowerPointの図形のまま保存できるので、あとから手で修正することもできます。\n"
-          "なお、画面は見本のデータで作ったものです。")
-
-
-# ---------------------------------------------------------------- 10. 作成例②
-def slide_example_report(prs):
-    s = new_slide(prs, "7. 作成例② A3見開き作成ツール・報告書の厚さ計算ツール")
-    cw = 5.75
-    # 左：A3見開き
-    add_text(s, 0.8, 1.4, cw, 0.45, [H("A3見開き作成ツール")])
-    x, y, w, h = add_pic(s, "a3-mihiraki-tool.jpg", 0.8, 2.0, w=cw)
+    callout(s, "① 手順を\n書く", 2.85, 2.55, 1.3, 0.62, x + 610 * k, y + 420 * k, 12)
+    callout(s, "② 図が\nできる", 2.85, 4.1, 1.3, 0.62, x + 1063 * k, y + 760 * k, 12)
+    add_text(s, 0.8, y + h + 0.02, cw, 0.3, [P([("※画面は見本データ（○○川）で作成", 10, False, GRAY)])])
+    # 右：A3見開き作成ツール
+    rx = 0.8 + cw + 0.23
+    add_text(s, rx, 1.3, cw, 0.45, [H("A3見開き作成ツール")])
+    x, y, w, h = add_pic(s, "a3-mihiraki-tool.jpg", rx, 1.9, w=cw)
     k = w / 800
     red_frame(s, x + 35 * k, y + 190 * k, 730 * k, 245 * k)
     callout(s, "PDFを入れるだけ", x + 470 * k, y + 105 * k, 1.75, 0.42, x + 560 * k, y + 190 * k)
-    add_text(s, 0.8, y + h + 0.3, cw, 0.5, [P([("→ ページの差し替え作業が不要に", 18, True, NAVY)])],
-             align=PP_ALIGN.CENTER)
-    # 右：厚さ計算
-    rx = 0.8 + cw + 0.2
-    add_text(s, rx, 1.4, cw, 0.45, [H("報告書の厚さ計算ツール")])
-    x, y, w, h = add_pic(s, "atsusa-keisan-tool.jpg", rx, 2.0, w=cw)
-    k = w / 800
-    red_frame(s, x + 538 * k, y + 80 * k, 225 * k, 120 * k)
-    callout(s, "厚さを自動で計算", x + 250 * k, y + 225 * k, 1.75, 0.42, x + 538 * k, y + 170 * k)
-    add_text(s, rx, y + h + 0.3, cw, 0.5, [P([("→ 印刷の前に厚さが分かる", 18, True, NAVY)])],
-             align=PP_ALIGN.CENTER)
+    add_shape(s, MSO_SHAPE.RECTANGLE, 0.8, 6.0, cw, 0.6, fill=LIGHT, line=BLUE,
+              paras=[P([("書くだけで、フロー図と工程表", 16, True, NAVY)])])
+    add_shape(s, MSO_SHAPE.RECTANGLE, rx, 6.0, cw, 0.6, fill=LIGHT, line=BLUE,
+              paras=[P([("入れるだけで、A3見開きのPDF", 16, True, NAVY)])])
     notes(s,
-          "2つ目の作成例は、報告書の仕上げに使うツールです。\n"
-          "左は、A3見開き作成ツールです。報告書をA3の見開きにまとめると、A3の図面のページまで縮小されてしまい、"
-          "これまでは1枚ずつ手で差し替えていました。このツールでは、PDFを入れるだけで、A3のページは原寸のまま、"
-          "見開きの形にまとめ、ページ番号も入れます。\n"
-          "右は、報告書の厚さ計算ツールです。ファイルを入れると、ページ数を数えて、とじたときの厚さが分かります。"
-          "印刷の前に、ファイルを何冊に分けるかを決められます。")
+          "2つ目の例です。左は、フロー図と工程表を作るツールです。画面の左に業務の手順を1行ずつ書くと、右にフロー図ができ、"
+          "同じ手順から工程表もExcelで作れます。\n"
+          "右は、A3見開き作成ツールです。PDFを入れるだけで、A3の図面のページは縮小せずに原寸のまま、見開きの形にまとめ、ページ番号も入れます。\n"
+          "どちらも、これまで手作業でしていたことを、書くだけ、入れるだけでできるようにしたものです。")
 
 
-# ---------------------------------------------------------------- 11. 工夫した点
+# ---------------------------------------------------------------- 8. 工夫した点
 def flow_row(slide, y, label, steps):
     """左に見出しの四角、右に「小見出し＋短い言葉」の四角 3 つを矢印でつなぐ。"""
     add_shape(slide, MSO_SHAPE.RECTANGLE, 0.8, y, 1.75, 0.85, fill=NOTE_BG, line=LINE_GRAY, line_w=1.0,
@@ -672,7 +641,7 @@ def flow_row(slide, y, label, steps):
 
 
 def slide_care(prs):
-    s = new_slide(prs, "8. 工夫した点")
+    s = new_slide(prs, "7. 工夫した点")
     add_text(s, 0.8, 1.3, 6.0, 0.5, [H("業務での工夫", 20)])
     flow_row(s, 1.95, "現地調査", [("行く前", "確認リストを作る"), ("現地で", "場所・向きを記録"),
                                    ("あとで", "説明のメモを見返す")])
@@ -690,19 +659,16 @@ def slide_care(prs):
     add_shape(s, MSO_SHAPE.RECTANGLE, 9.93, 5.1, 2.6, 1.0, line=BLUE, line_w=1.25,
               paras=[P([("最後は", 14, False, TX1)]), P([("人が確認", 15, True, NAVY)])])
     notes(s,
-          "工夫した点は、業務での工夫と、ツール作りでの工夫に分けてお話しします。\n"
-          "まず、業務での工夫です。現地調査では、行く前に、確認する場所、撮る写真、持ち物をリストにまとめました。"
-          "現地では、写真の場所と向きがあとで分かるように記録し、先輩の説明もメモして、あとで見返しました。\n"
-          "仕事の進め方では、作業の前に、やり方と締め切りを確認するようにしました。"
-          "作業中に分からないことがあれば、一人で悩まず早めに質問しました。仕上げでは、図表を見る人に合わせて見やすく作りました。\n"
-          "次に、ツール作りでの工夫です。最初はEXEやマクロで作りましたが、会社のセキュリティで止められたため、"
-          "ブラウザで開くだけの形に変えました。画面には手順と結果だけを表示し、データは外部に送らないようにしました。"
-          "また、AIの結果はそのまま使わず、最後は人が確認します。")
+          "工夫した点です。業務では、現地調査の前に確認リストを作り、現地では場所と向きが分かるように記録し、"
+          "先輩の説明をメモしてあとで見返しました。"
+          "仕事の進め方では、作業の前にやり方と締め切りを確認し、分からないことは早めに質問し、図表は見やすく仕上げました。\n"
+          "ツール作りでは、会社のパソコンで止められないようにブラウザ版にし、画面は手順と結果だけにしました。"
+          "また、AIの結果は最後に人が確認します。")
 
 
-# ---------------------------------------------------------------- 12. まとめ
+# ---------------------------------------------------------------- 9. まとめ
 def slide_summary(prs):
-    s = new_slide(prs, "9. まとめ")
+    s = new_slide(prs, "8. まとめ")
     add_text(s, 0.8, 1.3, 6.0, 0.5, [H("学んだこと", 20)])
     learned = [("①", "現場を見ないと", "分からないことがある"),
                ("②", "業務の流れを知ると", "課題が見える"),
@@ -717,16 +683,15 @@ def slide_summary(prs):
         P([("河川の専門知識を深め、AIも使いこなせる技術者に", 20, True, NAVY)])])
     add_text(s, 0.8, 6.2, 11.7, 0.45, [P([("謝辞：実務訓練を受け入れてくださった訓練先の皆さまに、心より感謝いたします。", 14, False, GRAY)])])
     notes(s,
-          "最後に、まとめです。\n"
-          "学んだことは3つあります。1つ目は、現場を見ないと分からないことがある、ということです。"
+          "まとめです。学んだことは3つあります。1つ目は、現場を見ないと分からないことがあること。"
           "図面や地図だけでなく、自分の目で確かめることが大切だと感じました。"
-          "2つ目は、業務の全体の流れを知ったからこそ、どこに時間がかかっているか、つまり課題に気づけたことです。"
-          "3つ目は、AIはあくまで道具で、結果が正しいかを判断するには、河川の専門知識が欠かせないということです。\n"
-          "今後は、大学の授業や研究で河川の専門知識をさらに深め、AIも使いこなして、考える仕事に時間を使える技術者を目指したいと思います。\n"
-          "最後に、実務訓練を受け入れてくださった訓練先の皆さまに、心より感謝いたします。")
+          "2つ目は、業務の流れを知ったからこそ、どこに時間がかかっているか、つまり課題が見えたこと。"
+          "3つ目は、AIはあくまで道具で、結果が正しいかの判断には、河川の専門知識が必要なことです。\n"
+          "今後は、大学の授業や研究で河川の専門知識を深め、AIも使いこなせる技術者を目指します。\n"
+          "最後に、受け入れてくださった訓練先の皆さまに、心より感謝いたします。")
 
 
-# ---------------------------------------------------------------- 13. おわり
+# ---------------------------------------------------------------- 10. おわり
 def slide_end(prs):
     s = prs.slides.add_slide(prs.slide_layouts[6])
     add_text(s, 1.0, 3.0, 11.33, 1.2, [P([("ご清聴ありがとうございました", 36, True, NAVY)])],
@@ -744,15 +709,12 @@ def main():
     prs.core_properties.title = "実務訓練 成果発表"
     prs.core_properties.subject = "河川の業務の補助と生成AIを使った業務効率化ツールの作成"
     slide_cover(prs)
-    slide_toc(prs)
     slide_outline(prs)
-    slide_work(prs)
     slide_field(prs)
     slide_issue(prs)
     slide_approach(prs)
-    slide_tools(prs)
-    slide_example_flow(prs)
-    slide_example_report(prs)
+    slide_example_photo(prs)
+    slide_example_others(prs)
     slide_care(prs)
     slide_summary(prs)
     slide_end(prs)
